@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blokjes – Zwart/Wit UI</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --fg:#000000;
+    --muted:#333;
+    --line:#000;
+    --panelW: 320px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    background:var(--bg);
+    color:var(--fg);
+  }
+  .app{
+    height:100vh;
+    display:grid;
+    grid-template-columns: var(--panelW) 1fr;
+  }
+
+  /* LEFT PANEL */
+  .sidebar{
+    border-right:3px solid var(--line);
+    padding:18px 16px;
+    overflow:auto;
+  }
+  .logoBox{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .logoMark{
+    width:120px;height:70px;
+    border:3px solid var(--line);
+    border-radius:999px;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:900;
+    letter-spacing:2px;
+    user-select:none;
+  }
+  .brand{
+    font-weight:900;
+    line-height:1.1;
+  }
+  .brand small{
+    display:block;
+    font-weight:700;
+  }
+
+  .section{
+    margin-top:14px;
+    padding-top:12px;
+    border-top:2px solid var(--line);
+  }
+  .row{
+    display:flex; gap:10px; align-items:center;
+  }
+  .pillRow{display:flex;gap:10px}
+  .pillBtn{
+    border:3px solid var(--line);
+    background:#fff;
+    color:#000;
+    font-weight:900;
+    padding:6px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .pillBtn:hover{background:#f3f3f3}
+  .pillBtn:active{transform:scale(.98)}
+
+  label{
+    display:block;
+    margin:10px 0 6px;
+    font-size:12px;
+    font-weight:900;
+    letter-spacing:.3px;
+  }
+
+  input[type="file"], select{
+    width:100%;
+    border:3px solid var(--line);
+    padding:10px 10px;
+    border-radius:10px;
+    background:#fff;
+    font-weight:800;
+  }
+
+  input[type="range"]{width:100%}
+
+  .rangeWrap{
+    border:3px solid var(--line);
+    border-radius:10px;
+    padding:10px;
+  }
+  .rangeTop{
+    display:flex;justify-content:space-between;align-items:center;
+    font-weight:900;
+    margin-bottom:6px;
+  }
+  .val{font-variant-numeric: tabular-nums;}
+
+  .btn{
+    width:100%;
+    border:3px solid var(--line);
+    background:#fff;
+    color:#000;
+    font-weight:900;
+    padding:10px 12px;
+    border-radius:10px;
+    cursor:pointer;
+  }
+  .btn:hover{background:#f3f3f3}
+  .btn:active{transform:scale(.99)}
+  .btn.small{padding:8px 10px;font-size:12px}
+
+  .btnStack{display:grid;gap:10px;margin-top:12px}
+
+  .help{
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.35;
+    margin-top:10px;
+  }
+
+  /* LAYERS LIST */
+  .layers{
+    display:grid;
+    gap:10px;
+    margin-top:10px;
+  }
+  .layerCard{
+    border:3px solid var(--line);
+    border-radius:12px;
+    padding:10px;
+    background:#fff;
+    cursor:pointer;
+  }
+  .layerCard[aria-selected="true"]{
+    outline:3px solid #000;
+    box-shadow: 6px 6px 0 #000;
+  }
+  .layerTop{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-bottom:8px;
+  }
+  .layerTop strong{font-weight:900}
+  .toggle{
+    display:flex;align-items:center;gap:8px;font-weight:900;font-size:12px;
+  }
+  .toggle input{width:auto}
+  .miniBtns{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:8px;
+    margin-top:8px;
+  }
+  .status{
+    margin-top:8px;
+    font-size:12px;
+    color:var(--muted);
+    font-weight:800;
+  }
+
+  /* RIGHT STAGE */
+  .stage{
+    position:relative;
+    background:#fff;
+  }
+  .stage::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      linear-gradient(#fff, #fff),
+      repeating-linear-gradient(
+        0deg,
+        rgba(0,0,0,.03) 0px,
+        rgba(0,0,0,.03) 1px,
+        transparent 1px,
+        transparent 22px
+      );
+    pointer-events:none;
+  }
+  canvas{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    display:block;
+  }
+
+  /* mobile */
+  @media (max-width: 900px){
+    :root{--panelW: 100%}
+    .app{grid-template-columns:1fr; grid-template-rows:auto 1fr}
+    .sidebar{border-right:none;border-bottom:3px solid var(--line)}
+  }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="logoBox">
+      <div class="logoMark">B/W</div>
+      <div class="brand">
+        BLOKJES TOOL
+        <small>multi-layer + click drop</small>
+      </div>
+    </div>
+
+    <div class="pillRow">
+      <div class="pillBtn" id="addLayerBtn">+ LAAG</div>
+      <div class="pillBtn" id="buildBtn">BUILD</div>
+    </div>
+
+    <div class="section">
+      <label>BLOKGROOTTE</label>
+      <div class="rangeWrap">
+        <div class="rangeTop">
+          <span>SIZE</span>
+          <span class="val" id="bsVal">24</span>
+        </div>
+        <input id="blockSize" type="range" min="10" max="60" value="24">
+      </div>
+
+      <label>ZWAARTEKRACHT</label>
+      <div class="rangeWrap">
+        <div class="rangeTop">
+          <span>GRAVITY</span>
+          <span class="val" id="gVal">1400</span>
+        </div>
+        <input id="gravity" type="range" min="200" max="4000" value="1400">
+      </div>
+
+      <label>BOUNCE</label>
+      <div class="rangeWrap">
+        <div class="rangeTop">
+          <span>BOUNCE</span>
+          <span class="val" id="bVal">20%</span>
+        </div>
+        <input id="bounce" type="range" min="0" max="80" value="20">
+      </div>
+
+      <label>WRIJVING VLOER</label>
+      <div class="rangeWrap">
+        <div class="rangeTop">
+          <span>FRICTION</span>
+          <span class="val" id="fVal">10%</span>
+        </div>
+        <input id="friction" type="range" min="0" max="40" value="10">
+      </div>
+
+      <div class="section">
+        <div class="toggle">
+          <input id="collisions" type="checkbox" checked>
+          <label for="collisions" style="margin:0">BOTSING / HITBOX</label>
+        </div>
+
+        <div class="btnStack">
+          <button class="btn" id="resetBtn">RESET</button>
+        </div>
+
+        <div class="help">
+          • Klik op een laag om hem te selecteren.<br>
+          • Klik op canvas = 1 blokje valt (van geselecteerde laag).<br>
+          • “LAAG AFBREKEN” haalt een laag blokje-voor-blokje weg.
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <strong style="font-weight:900;display:block;margin-bottom:8px;">LAGEN</strong>
+      <div id="layersUI" class="layers"></div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="c"></canvas>
+  </main>
+
+</div>
+
+<script>
+/* =========================
+   CANVAS + RESIZE
+========================= */
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let W=1,H=1,dpr=1;
+
+function resize(){
+  dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  const r = canvas.getBoundingClientRect();
+  W = Math.max(1, Math.floor(r.width));
+  H = Math.max(1, Math.floor(r.height));
+  canvas.width = Math.floor(W*dpr);
+  canvas.height = Math.floor(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* =========================
+   UI REFERENCES
+========================= */
+const addLayerBtn = document.getElementById("addLayerBtn");
+const buildBtn = document.getElementById("buildBtn");
+const resetBtn = document.getElementById("resetBtn");
+
+const blockSizeEl = document.getElementById("blockSize");
+const gravityEl = document.getElementById("gravity");
+const bounceEl = document.getElementById("bounce");
+const frictionEl = document.getElementById("friction");
+const collisionsEl = document.getElementById("collisions");
+
+const bsVal = document.getElementById("bsVal");
+const gVal = document.getElementById("gVal");
+const bVal = document.getElementById("bVal");
+const fVal = document.getElementById("fVal");
+
+const layersUI = document.getElementById("layersUI");
+
+function syncVals(){
+  bsVal.textContent = String(blockSizeEl.value);
+  gVal.textContent = String(gravityEl.value);
+  bVal.textContent = String(bounceEl.value) + "%";
+  fVal.textContent = String(frictionEl.value) + "%";
+}
+["input","change"].forEach(ev=>{
+  blockSizeEl.addEventListener(ev, syncVals);
+  gravityEl.addEventListener(ev, syncVals);
+  bounceEl.addEventListener(ev, syncVals);
+  frictionEl.addEventListener(ev, syncVals);
+});
+syncVals();
+
+/* =========================
+   LAYERS MODEL
+========================= */
+let layers = [];
+let selectedLayerId = null;
+const breakTimers = new Map();
+
+/*
+layer = {
+  id, card,
+  fileInput, visibleCb, status,
+  breakBtn, stopBtn, clearBtn,
+  img, srcCanvas, srcCtx,
+  blocks: [{x,y,w,h,vx,vy,sx,sy,sw,sh,released}],
+  enabled
+}
+*/
+
+function selectLayer(id){
+  selectedLayerId = id;
+  for (const L of layers){
+    L.card.setAttribute("aria-selected", (L.id===id) ? "true":"false");
+  }
+}
+
+function stopBreakingLayer(L){
+  const t = breakTimers.get(L.id);
+  if (t) clearInterval(t);
+  breakTimers.delete(L.id);
+}
+
+function breakLayerBlocks(L, opts={}){
+  if (!L || !L.blocks || !L.blocks.length) return;
+  stopBreakingLayer(L);
+
+  const delay = opts.delay ?? 18;
+  let i = L.blocks.length - 1;
+
+  const timer = setInterval(()=>{
+    while (i>=0 && L.blocks[i].released) i--;
+    if (i<0){
+      clearInterval(timer);
+      breakTimers.delete(L.id);
+      return;
+    }
+    const b = L.blocks[i];
+    b.released = true;
+    b.vy = 20 + Math.random()*50;
+    b.vx = (Math.random()*2 - 1)*50;
+    i--;
+    running = true;
+    lastT = performance.now();
+  }, delay);
+
+  breakTimers.set(L.id, timer);
+}
+
+function addLayer(){
+  const id = layers.length + 1;
+
+  const card = document.createElement("div");
+  card.className = "layerCard";
+  card.setAttribute("aria-selected","false");
+  card.innerHTML = `
+    <div class="layerTop">
+      <strong>LAAG ${id}</strong>
+      <div class="toggle">
+        <input type="checkbox" id="vis${id}" checked>
+        <label for="vis${id}" style="margin:0">AAN</label>
+      </div>
+    </div>
+
+    <label>UPLOAD</label>
+    <input type="file" id="file${id}" accept="image/*">
+
+    <div class="miniBtns">
+      <button class="btn small" type="button" id="break${id}">LAAG AFBREKEN</button>
+      <button class="btn small" type="button" id="stop${id}">STOP</button>
+    </div>
+
+    <button class="btn small" type="button" id="clear${id}" style="margin-top:8px;">LAAG LEEG</button>
+    <div class="status" id="status${id}">Nog geen afbeelding</div>
+  `;
+  layersUI.appendChild(card);
+
+  const fileInput = card.querySelector(`#file${id}`);
+  const visibleCb = card.querySelector(`#vis${id}`);
+  const breakBtn = card.querySelector(`#break${id}`);
+  const stopBtn  = card.querySelector(`#stop${id}`);
+  const clearBtn = card.querySelector(`#clear${id}`);
+  const status   = card.querySelector(`#status${id}`);
+
+  const srcCanvas = document.createElement("canvas");
+  const srcCtx = srcCanvas.getContext("2d");
+
+  const L = {
+    id, card, fileInput, visibleCb, status,
+    breakBtn, stopBtn, clearBtn,
+    img:null, srcCanvas, srcCtx,
+    blocks:[], enabled:true
+  };
+  layers.push(L);
+
+  card.addEventListener("click", ()=>selectLayer(id));
+
+  visibleCb.addEventListener("change", ()=>{
+    L.enabled = !!visibleCb.checked;
+    renderStatic();
+  });
+
+  clearBtn.addEventListener("click",(e)=>{
+    e.stopPropagation();
+    stopBreakingLayer(L);
+    L.img = null;
+    L.blocks = [];
+    status.textContent = "Nog geen afbeelding";
+    renderStatic();
+  });
+
+  breakBtn.addEventListener("click",(e)=>{
+    e.stopPropagation();
+    selectLayer(id);
+    breakLayerBlocks(L, {delay: 18});
+  });
+
+  stopBtn.addEventListener("click",(e)=>{
+    e.stopPropagation();
+    stopBreakingLayer(L);
+  });
+
+  fileInput.addEventListener("change", async ()=>{
+    const f = fileInput.files?.[0];
+    if (!f) return;
+
+    stopBreakingLayer(L);
+    L.blocks = [];
+
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    await new Promise((res, rej)=>{ img.onload=res; img.onerror=rej; img.src=url; });
+
+    // sample canvas (performance)
+    const maxDim = 1600;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const s = Math.min(1, maxDim / Math.max(iw, ih));
+
+    srcCanvas.width = Math.max(1, Math.floor(iw*s));
+    srcCanvas.height = Math.max(1, Math.floor(ih*s));
+    srcCtx.clearRect(0,0,srcCanvas.width,srcCanvas.height);
+    srcCtx.drawImage(img, 0,0, iw,ih, 0,0, srcCanvas.width, srcCanvas.height);
+
+    L.img = img;
+    status.textContent = `Loaded: ${iw}×${ih}`;
+    selectLayer(id);
+    renderStatic();
+  });
+
+  if (selectedLayerId == null) selectLayer(id);
+}
+
+/* start with 1 layer */
+addLayerBtn.addEventListener("click", addLayer);
+addLayer();
+
+/* =========================
+   BUILD BLOCKS
+========================= */
+function computeContainFit(sw, sh){
+  const scale = Math.min(W / sw, H / sh);
+  const dw = sw * scale;
+  const dh = sh * scale;
+  const dx0 = (W - dw) / 2;
+  const dy0 = (H - dh) / 2;
+  return {dx0, dy0, dw, dh, scale};
+}
+
+function buildAllBlocks(){
+  const bs = Number(blockSizeEl.value || 24);
+
+  for (const L of layers){
+    L.blocks = [];
+    if (!L.img) continue;
+
+    const sw = L.srcCanvas.width;
+    const sh = L.srcCanvas.height;
+    const fit = computeContainFit(sw, sh);
+
+    const cols = Math.floor(fit.dw / bs);
+    const rows = Math.floor(fit.dh / bs);
+
+    const maxBlocks = 12000;
+    if (cols*rows > maxBlocks){
+      alert(`Laag ${L.id}: te veel blokjes. Zet blokgrootte hoger.`);
+      continue;
+    }
+
+    for (let y=0; y<rows; y++){
+      for (let x=0; x<cols; x++){
+        const dx = fit.dx0 + x*bs;
+        const dy = fit.dy0 + y*bs;
+
+        const sx = Math.floor((x*bs) / fit.scale);
+        const sy = Math.floor((y*bs) / fit.scale);
+        const sbs = Math.max(1, Math.floor(bs / fit.scale));
+
+        L.blocks.push({
+          x: dx, y: dy, w: bs, h: bs,
+          vx: 0, vy: 0,
+          sx, sy, sw: sbs, sh: sbs,
+          released: false
+        });
+      }
+    }
+  }
+
+  running = true;
+  lastT = performance.now();
+  requestAnimationFrame(loop);
+}
+
+buildBtn.addEventListener("click", buildAllBlocks);
+
+/* =========================
+   RESET + STATIC RENDER
+========================= */
+function resetAll(){
+  running = false;
+  for (const L of layers){
+    stopBreakingLayer(L);
+    L.blocks = [];
+  }
+  renderStatic();
+}
+resetBtn.addEventListener("click", resetAll);
+
+function renderStatic(){
+  ctx.clearRect(0,0,W,H);
+  // draw images only (no blocks)
+  for (const L of layers){
+    if (!L.enabled) continue;
+    if (!L.img) continue;
+    const sw = L.srcCanvas.width;
+    const sh = L.srcCanvas.height;
+    const fit = computeContainFit(sw, sh);
+    ctx.drawImage(L.srcCanvas, 0,0, sw,sh, fit.dx0, fit.dy0, fit.dw, fit.dh);
+  }
+}
+
+/* =========================
+   PHYSICS + COLLISIONS
+========================= */
+let running = false;
+let lastT = performance.now();
+
+function resolveAABBCollision(a, b){
+  const ax2 = a.x + a.w, ay2 = a.y + a.h;
+  const bx2 = b.x + b.w, by2 = b.y + b.h;
+
+  const ox = Math.min(ax2, bx2) - Math.max(a.x, b.x);
+  const oy = Math.min(ay2, by2) - Math.max(a.y, b.y);
+  if (ox <= 0 || oy <= 0) return;
+
+  if (ox < oy){
+    const dir = (a.x + a.w/2) < (b.x + b.w/2) ? -1 : 1;
+    a.x += dir * ox;
+    a.vx *= -0.25;
+  } else {
+    const dir = (a.y + a.h/2) < (b.y + b.h/2) ? -1 : 1;
+    a.y += dir * oy;
+    a.vy *= -0.25;
+  }
+}
+
+function loop(now){
+  if (!running) return;
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+
+  const g = Number(gravityEl.value || 1400);
+  const bounce = Number(bounceEl.value || 20)/100;
+  const friction = Number(frictionEl.value || 10)/100;
+  const doColl = !!collisionsEl.checked;
+
+  // collect moving blocks
+  const moving = [];
+  for (const L of layers){
+    if (!L.enabled) continue;
+    for (const b of L.blocks){
+      if (b.released) moving.push(b);
+    }
+  }
+
+  // integrate
+  const floor = H - 2;
+  for (const b of moving){
+    b.vy += g * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    if (b.x < 0){ b.x = 0; b.vx *= -bounce; }
+    if (b.x + b.w > W){ b.x = W - b.w; b.vx *= -bounce; }
+
+    if (b.y + b.h > floor){
+      b.y = floor - b.h;
+      b.vy *= -bounce;
+      b.vx *= (1 - friction);
+      if (Math.abs(b.vy) < 20) b.vy = 0;
+    }
+  }
+
+  // collisions (hitbox) between moving blocks
+  if (doColl && moving.length > 1){
+    const cell = Math.max(16, Number(blockSizeEl.value || 24));
+    const map = new Map();
+    const key = (cx,cy)=> (cx<<16) ^ cy;
+
+    for (const b of moving){
+      const cx = Math.floor(b.x / cell);
+      const cy = Math.floor(b.y / cell);
+      const k = key(cx, cy);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(b);
+    }
+
+    for (const b of moving){
+      const cx = Math.floor(b.x / cell);
+      const cy = Math.floor(b.y / cell);
+      for (let ny=cy-1; ny<=cy+1; ny++){
+        for (let nx=cx-1; nx<=cx+1; nx++){
+          const arr = map.get(key(nx,ny));
+          if (!arr) continue;
+          for (const other of arr){
+            if (other === b) continue;
+            if (b.x > other.x) continue; // reduce double work
+            resolveAABBCollision(b, other);
+          }
+        }
+      }
+    }
+  }
+
+  // render
+  ctx.clearRect(0,0,W,H);
+
+  for (const L of layers){
+    if (!L.enabled) continue;
+    if (!L.img) continue;
+
+    if (!L.blocks.length){
+      const sw = L.srcCanvas.width;
+      const sh = L.srcCanvas.height;
+      const fit = computeContainFit(sw, sh);
+      ctx.drawImage(L.srcCanvas, 0,0, sw,sh, fit.dx0, fit.dy0, fit.dw, fit.dh);
+      continue;
+    }
+
+    for (const b of L.blocks){
+      ctx.drawImage(L.srcCanvas, b.sx, b.sy, b.sw, b.sh, b.x, b.y, b.w, b.h);
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* =========================
+   CLICK: RELEASE ONE BLOCK (selected layer)
+========================= */
+function getSelectedLayer(){
+  return layers.find(L => L.id === selectedLayerId) || null;
+}
+
+canvas.addEventListener("click", (e)=>{
+  const L = getSelectedLayer();
+  if (!L || !L.enabled) return;
+  if (!L.blocks.length) return; // build first
+
+  const r = canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left;
+  const my = e.clientY - r.top;
+
+  for (let i=L.blocks.length-1; i>=0; i--){
+    const b = L.blocks[i];
+    if (b.released) continue;
+    if (mx >= b.x && mx <= b.x+b.w && my >= b.y && my <= b.y+b.h){
+      b.released = true;
+      b.vy = 30;
+      b.vx = (Math.random()*2 - 1) * 60;
+      running = true;
+      lastT = performance.now();
+      requestAnimationFrame(loop);
+      break;
+    }
+  }
+});
+
+/* initial draw */
+renderStatic();
+</script>
+</body>
+</html>
